@@ -1,0 +1,262 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		000000000000000000000002 = {
+			isa = PBXFileReference;
+			path = "Puente.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			explicitFileType = "wrapper.application";
+		};
+		000000000000000000000003 = {
+			isa = PBXFileReference;
+			path = "PuenteWidget.appex";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			explicitFileType = "wrapper.app-extension";
+		};
+		000000000000000000000004 = {
+			isa = PBXGroup;
+			children = (000000000000000000000002, 000000000000000000000003);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000006 = {
+			isa = PBXFileReference;
+			path = "Puente.swift";
+			sourceTree = "<group>";
+			lastKnownFileType = "sourcecode.swift";
+		};
+		000000000000000000000007 = {
+			isa = PBXFileReference;
+			path = "PuenteWidget.swift";
+			sourceTree = "<group>";
+			lastKnownFileType = "sourcecode.swift";
+		};
+		000000000000000000000008 = {
+			isa = PBXFileReference;
+			path = "AppInfo.plist";
+			sourceTree = "<group>";
+			lastKnownFileType = "text.plist.xml";
+		};
+		000000000000000000000009 = {
+			isa = PBXFileReference;
+			path = "WidgetInfo.plist";
+			sourceTree = "<group>";
+			lastKnownFileType = "text.plist.xml";
+		};
+		00000000000000000000000A = {
+			isa = PBXFileReference;
+			path = "Sandbox.plist";
+			sourceTree = "<group>";
+			lastKnownFileType = "text.plist.xml";
+		};
+		000000000000000000000005 = {
+			isa = PBXGroup;
+			children = (000000000000000000000006, 000000000000000000000007, 000000000000000000000008, 000000000000000000000009, 00000000000000000000000A, 000000000000000000000004);
+			sourceTree = "<group>";
+		};
+		000000000000000000000033 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = auto;
+				"SUPPORTED_PLATFORMS" = "macosx iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = NO;
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "18.0";
+				"MACOSX_DEPLOYMENT_TARGET" = "15.0";
+				"SWIFT_VERSION" = "5.0";
+				"CODE_SIGN_STYLE" = Automatic;
+				"CURRENT_PROJECT_VERSION" = 4;
+				"MARKETING_VERSION" = "1.3";
+				"CLANG_ENABLE_MODULES" = YES;
+				"PUENTE_BUNDLE_ID" = "com.gregselvin.Puente";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = dwarf;
+				"ONLY_ACTIVE_ARCH" = YES;
+			};
+		};
+		000000000000000000000034 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = auto;
+				"SUPPORTED_PLATFORMS" = "macosx iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = NO;
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "18.0";
+				"MACOSX_DEPLOYMENT_TARGET" = "15.0";
+				"SWIFT_VERSION" = "5.0";
+				"CODE_SIGN_STYLE" = Automatic;
+				"CURRENT_PROJECT_VERSION" = 4;
+				"MARKETING_VERSION" = "1.3";
+				"CLANG_ENABLE_MODULES" = YES;
+				"PUENTE_BUNDLE_ID" = "com.gregselvin.Puente";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"ONLY_ACTIVE_ARCH" = NO;
+			};
+		};
+		000000000000000000000032 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000033, 000000000000000000000034);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+			};
+			buildConfigurationList = 000000000000000000000032;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = 000000000000000000000005;
+			productRefGroup = 000000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (000000000000000000000014, 00000000000000000000001E);
+		};
+		000000000000000000000028 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000000000000000001E;
+			remoteInfo = PuenteWidget;
+		};
+		000000000000000000000029 = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000001E;
+			targetProxy = 000000000000000000000028;
+		};
+		00000000000000000000002B = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000003;
+			settings = {
+				ATTRIBUTES = (RemoveHeadersOnCopy);
+			};
+		};
+		00000000000000000000002A = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (00000000000000000000002B);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000016 = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000006;
+		};
+		000000000000000000000015 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (000000000000000000000016);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000019 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Sandbox.plist";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PUENTE_BUNDLE_ID)";
+				"INFOPLIST_FILE" = "AppInfo.plist";
+				"GENERATE_INFOPLIST_FILE" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphone*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			};
+		};
+		00000000000000000000001A = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Sandbox.plist";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PUENTE_BUNDLE_ID)";
+				"INFOPLIST_FILE" = "AppInfo.plist";
+				"GENERATE_INFOPLIST_FILE" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphone*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			};
+		};
+		000000000000000000000018 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000019, 00000000000000000000001A);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000014 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000018;
+			buildPhases = (000000000000000000000015, 00000000000000000000002A);
+			buildRules = ();
+			dependencies = (000000000000000000000029);
+			name = Puente;
+			productName = Puente;
+			productReference = 000000000000000000000002;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000020 = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000007;
+		};
+		00000000000000000000001F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (000000000000000000000020);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000023 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Sandbox.plist";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PUENTE_BUNDLE_ID).widget";
+				"INFOPLIST_FILE" = "WidgetInfo.plist";
+				"GENERATE_INFOPLIST_FILE" = YES;
+				"APPLICATION_EXTENSION_API_ONLY" = YES;
+				"SKIP_INSTALL" = YES;
+			};
+		};
+		000000000000000000000024 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Sandbox.plist";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PUENTE_BUNDLE_ID).widget";
+				"INFOPLIST_FILE" = "WidgetInfo.plist";
+				"GENERATE_INFOPLIST_FILE" = YES;
+				"APPLICATION_EXTENSION_API_ONLY" = YES;
+				"SKIP_INSTALL" = YES;
+			};
+		};
+		000000000000000000000022 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000023, 000000000000000000000024);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000001E = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000022;
+			buildPhases = (00000000000000000000001F);
+			buildRules = ();
+			dependencies = ();
+			name = PuenteWidget;
+			productName = PuenteWidget;
+			productReference = 000000000000000000000003;
+			productType = "com.apple.product-type.app-extension";
+		};
+	};
+	rootObject = 000000000000000000000001;
+}

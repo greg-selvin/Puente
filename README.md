@@ -1,27 +1,39 @@
-# Puente 1.2
+# Puente 1.3
 
-Puente runs on Apple devices and translates between English and Spanish using Apple Translation. Choose Auto or select the source language. Press Return or Command-Return to translate and Shift-Return to insert a line break. Search, reuse, copy or delete translations in History. History stays in the app’s local preferences.
+Puente runs on Apple devices and translates between English and Spanish using Apple Translation. It supports macOS 15+, iOS 18+ and iPadOS 18+. The app and widget share one Xcode project. There are no third-party dependencies.
 
-## Build and run
+## Run on iPhone or iPad
 
-Use an Apple silicon Mac running macOS 15 or later with full Xcode installed at `/Applications/Xcode.app`. The build uses Swift and Apple frameworks directly. No Xcode project or external packages are required.
+1. Open `Puente.xcodeproj` in Xcode on your Mac. Select the **Puente** scheme.
+2. In **Xcode > Settings > Apple Accounts**, sign in with your Apple Account. Select the blue project icon and choose the same team under **Signing & Capabilities** for **Puente** and **PuenteWidget**. Leave automatic signing enabled.
+3. Connect and unlock your device, accept the pairing prompt, and enable Developer Mode if prompted. Select the device as the run destination and press **Command-R**. Repeat for your other device.
+4. Open Puente and try a translation. Allow the English and Spanish downloads if requested. Test offline on the device after downloading both languages.
 
-From the repository root, run
+If the bundle identifier is unavailable, set the project-level user-defined build setting `PUENTE_BUNDLE_ID` to a unique value. The widget inherits the same prefix. A new identifier creates a separate app with separate history.
+
+See [Apple’s device setup guide](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
+
+## Run on Mac
+
+Choose **My Mac** in Xcode and press **Command-R**. Alternatively, on Apple silicon with full Xcode at `/Applications/Xcode.app`, run the following in the repository root.
 
 ```bash
 out="$(mktemp -d)"
 ./build.command "$out/Puente.app" && open "$out/Puente.app"
 ```
 
-The script builds the widget and app, embeds the extension, signs both locally and checks the bundle. Without an argument it writes `Puente.app` in this folder. Use a fresh output path. The build is for local use and has no distribution certificate or notarization.
+The script builds and signs the app and embedded widget for local use. Without an argument it writes `Puente.app` in this folder. Use a fresh output path. For a persistent installation, quit Puente, copy the app to your Applications folder and launch it there. The default bundle identifier and history key match version 1.2.
 
-## Desktop widget
+## Translate and review
 
-For a persistent installation, quit Puente, copy the built app to your Applications folder and launch that copy. Right-click the desktop, choose **Edit Widgets** and search for **Puente**. The widget opens the translation window or history. Apple may prompt for language downloads on first use.
+- Choose Auto, English or Spanish. Type, paste or use system dictation.
+- Return, Command-Return or the on-screen Go key translates. Shift-Return or the keyboard toolbar’s New line button inserts a line break.
+- Tap the speaker to hear the result in Mexican Spanish or US English. Reverse loads the result as the next input.
+- History supports search, reuse, copy and deletion. Each device stores its own history locally. There is no iCloud sync.
+- After launching the app, open the widget gallery on the Mac desktop or mobile Home Screen and search for Puente. The small widget opens Translate. The medium widget also links to History.
 
-## Files
+## Verify a build
 
-- `Puente.swift` contains the SwiftUI app, keyboard handling, language detection, translation and history.
-- `PuenteWidget.swift` defines the small and medium WidgetKit shortcuts.
-- `Sandbox.plist` supplies the sandbox entitlements for both targets.
-- `build.command` generates the bundle metadata and builds both targets. Keep the widget’s `_NSExtensionMain` entry point and retained Swift `_main` when changing linker flags.
+Run `./verify.command` with Xcode and Python 3 installed. It builds unsigned Mac, iOS device and iOS simulator products in a temporary directory. It checks the app and extension executables, bundle identifiers, widget extension point and both mobile device families. These checks do not install the app or test translation on a physical device.
+
+For a manual check, type “Buenos días.”, add a new line, type “¿Cómo estás?” and submit. Confirm that the result appears in English, play it aloud, then reopen the app and search History for “días”. Check widget links on each device.
