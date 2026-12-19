@@ -1,6 +1,6 @@
 # Puente 1.2
 
-Puente translates between English and Spanish using Apple Translation. Choose Auto or select the source language. Press Return or Command-Return to translate and Shift-Return to insert a line break. Search, reuse, copy or delete translations in History. History stays in the app’s local preferences.
+Puente runs on Apple devices and translates between English and Spanish using Apple Translation. Choose Auto or select the source language. Press Return or Command-Return to translate and Shift-Return to insert a line break. Search, reuse, copy or delete translations in History. History stays in the app’s local preferences.
 
 ## Build and run
 
