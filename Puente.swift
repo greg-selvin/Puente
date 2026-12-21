@@ -486,8 +486,8 @@ struct Translator: View {
 #endif
 
 // Keep real-time audio callbacks outside the view's main actor.
-private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ capture: SampleBox?) -> AVAudioNodeTapBlock {
-  { buffer, _ in capture?.append(buffer); request.append(buffer) }
+private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest?, _ capture: SampleBox?) -> AVAudioNodeTapBlock {
+  { buffer, _ in capture?.append(buffer); request?.append(buffer) }
 }
 
 @MainActor final class VoiceInput: ObservableObject {
@@ -495,7 +495,12 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
   @Published private(set) var partial = ""
   @Published private(set) var listening = false
   var active: Bool { token != nil }
-  private var token: UUID?
+  @Published private var token: UUID?
+  @Published private(set) var level: Float = 0
+  @Published private(set) var secondsLeft = 15
+  @Published private(set) var audioOnly = false
+  private var monitor: Task<Void,Never>?
+  private var permissionTimeout: Task<Void,Never>?
   private var engine: AVAudioEngine?
   private var capture: SampleBox?
   private var recognizer: SFSpeechRecognizer?
@@ -516,28 +521,37 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
     self.capture = capture
     complete = success
     fail = failure
-    status = "Checking permissions…"
+    status = "Checking microphone access…"
+    permissionTimeout = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(35))
+      guard !Task.isCancelled, self?.token == id else { return }
+      self?.reject("Permission check timed out. Check Microphone and Speech Recognition under Privacy & Security, then try again.")
+    }
     Task { [weak self] in
       guard let self else { return }
       let allowed = await AVCaptureDevice.requestAccess(for:.audio)
       guard token == id else { return }
       guard allowed else { reject("Allow microphone access for Puente in Settings › Privacy & Security › Microphone."); return }
+      status = "Checking speech recognition…"
       let auth = await withCheckedContinuation { continuation in
         SFSpeechRecognizer.requestAuthorization { continuation.resume(returning:$0) }
       }
       guard token == id else { return }
-      guard auth == .authorized else { reject("Allow Puente in Settings › Privacy & Security › Speech Recognition."); return }
-      start(language,id)
+      permissionTimeout?.cancel()
+      guard auth == .authorized || self.capture != nil else { reject("Allow Puente in Settings › Privacy & Security › Speech Recognition."); return }
+      start(language,id,authorized:auth == .authorized)
     }
   }
 
-  private func start(_ language:String,_ id:UUID) {
+  private func start(_ language:String,_ id:UUID,authorized:Bool) {
     let locales = language == "es" ? ["es-MX","es-ES","es-US"] : ["en-US","en-GB"]
-    guard let recognizer = locales.compactMap({ SFSpeechRecognizer(locale:Locale(identifier:$0)) })
-      .first(where: { $0.supportsOnDeviceRecognition && $0.isAvailable }) else {
+    let recognizer = authorized ? locales.compactMap({ SFSpeechRecognizer(locale:Locale(identifier:$0)) })
+      .first(where: { $0.supportsOnDeviceRecognition && $0.isAvailable }) : nil
+    if recognizer == nil && capture == nil {
       reject("On-device recognition is unavailable. Enable Dictation for this language in Keyboard settings or type the word instead.")
       return
     }
+    audioOnly = recognizer == nil
     self.recognizer = recognizer
     do {
       #if os(iOS)
@@ -556,10 +570,10 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
       request.requiresOnDeviceRecognition = true
       request.shouldReportPartialResults = true
       request.taskHint = .dictation
-      self.request = request
-      input.installTap(onBus:0,bufferSize:1024,format:format,block:feedAudio(request,capture))
+      self.request = recognizer == nil ? nil : request
+      input.installTap(onBus:0,bufferSize:1024,format:format,block:feedAudio(self.request,capture))
       self.engine = engine
-      recognition = recognizer.recognitionTask(with:request) { [weak self] result, error in
+      recognition = recognizer?.recognitionTask(with:request) { [weak self] result, error in
         let words = result?.bestTranscription.formattedString.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
         let final = result?.isFinal == true
         let problem = error?.localizedDescription
@@ -571,12 +585,34 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
       try engine.start()
       listening = true
       status = language == "es" ? "Listening in Spanish…" : "Listening in English…"
+      if let capture { watch(capture,id:id) }
       deadline = Task { [weak self] in
         try? await Task.sleep(for:.seconds(15))
         guard !Task.isCancelled, self?.token == id else { return }
         self?.finish()
       }
     } catch { reject("Could not start the microphone. " + error.localizedDescription) }
+  }
+
+  private func watch(_ box: SampleBox, id: UUID) {
+    monitor = Task { [weak self] in
+      var lastCount = 0, stalled = 0, loud = 0, quiet = 0
+      for tick in 1...150 {
+        try? await Task.sleep(for:.milliseconds(100))
+        guard !Task.isCancelled, let self, self.token == id, self.listening else { return }
+        let sample = box.meter()
+        stalled = sample.samples == lastCount ? stalled + 1 : 0
+        lastCount = sample.samples
+        self.secondsLeft = 15 - tick/10
+        self.level = min(1, sqrt(sample.level * 12))
+        if stalled >= 25 {
+          self.reject("No audio is reaching Puente. Choose a working microphone in Sound settings and try again.")
+          return
+        }
+        if sample.level > 0.008 { loud += 1; quiet = 0 } else { quiet += 1 }
+        if loud >= 2 && quiet >= 15 && self.partial.isEmpty { self.finish(); return }
+      }
+    }
   }
 
   private func receive(_ words:String, final:Bool, problem:String?, id:UUID) {
@@ -592,13 +628,21 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
         }
       }
     }
-    if final || problem != nil { deliver(problem) }
+    if final || problem != nil {
+      if capture != nil && partial.isEmpty && listening {
+        // A failing recognizer must not tear down a working audio tap.
+        audioOnly = true
+        return
+      }
+      deliver(problem)
+    }
   }
 
   func finish() {
     guard let id = token, listening else { return }
     stopCapture()
     status = "Finishing…"
+    if audioOnly { deliver(nil); return }
     deadline?.cancel()
     deadline = Task { [weak self] in
       try? await Task.sleep(for:.seconds(2))
@@ -608,7 +652,13 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
   }
 
   private func deliver(_ problem:String?) {
-    guard !partial.isEmpty else { reject(problem ?? "I didn’t hear a word. Try again."); return }
+    if partial.isEmpty {
+      guard let clip = capture?.clip() else { reject(problem ?? "I didn’t hear a word. Try again."); return }
+      guard clip.rate > 0, clip.samples.count > Int(clip.rate * 0.15),
+            clip.samples.contains(where: { abs($0) > 0.002 }) else {
+        reject("I didn’t hear speech. Check your microphone input and try again."); return
+      }
+    }
     let words = partial
     let action = complete
     cancel()
@@ -622,6 +672,7 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
   }
 
   private func stopCapture() {
+    monitor?.cancel()
     pause?.cancel()
     listening = false
     if let engine {
@@ -643,6 +694,10 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ captu
 
   func cancel() {
     token = nil
+    permissionTimeout?.cancel()
+    level = 0
+    secondsLeft = 15
+    audioOnly = false
     deadline?.cancel()
     stopCapture()
     recognition?.cancel()

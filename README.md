@@ -1,4 +1,4 @@
-# Puente 1.5
+# Puente 1.5.1
 
 Puente runs on Apple devices and translates between English and Spanish using Apple Translation. It supports macOS 15+, iOS 18+ and iPadOS 18+. The app and widget share one Xcode project. There are no third-party dependencies.
 
@@ -8,7 +8,7 @@ Open Practice to review unique English and Spanish pairs from local translation 
 
 The results count first attempts matching the saved phrase without hints. Case and punctuation are ignored. Other wordings can be valid. Retry missed, skipped and assisted phrases at the end of a round.
 
-The separate 1–10 pronunciation estimate compares the sound and timing of the recording to one synthesized Mexican Spanish voice. For different wording it uses the recognized Spanish words. It compares normalized spectral bands and loudness contours using dynamic time warping and a duration penalty. A 10 is a close match to this voice. The scale is heuristic and has not been calibrated against native speakers. Voice quality, the microphone and background noise can affect the result. A Mexican Spanish system voice and on-device Spanish recognition are required for scoring. Quiz audio stays in memory during evaluation and quiz attempts do not enter History.
+The separate 1–10 pronunciation estimate compares the sound and timing of the recording to one synthesized Mexican Spanish voice. For different wording it uses the recognized Spanish words. It compares normalized spectral bands and loudness contours using dynamic time warping and a duration penalty. A 10 is a close match to this voice. The scale is heuristic and has not been calibrated against native speakers. Voice quality, the microphone and background noise can affect the result. A Mexican Spanish system voice is required for scoring. If the local Spanish recognizer cannot transcribe, Practice still compares the audio with the saved phrase and labels word accuracy as unverified. A live meter shows input and a countdown. Microphone errors appear in an alert. Quiz audio stays in memory during evaluation and quiz attempts do not enter History.
 
 ## Speak and listen
 

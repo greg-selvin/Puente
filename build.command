@@ -24,8 +24,8 @@ for name in PuenteWidget Puente; do
 <key>CFBundleName</key><string>$name</string>
 <key>CFBundleExecutable</key><string>$name</string>
 <key>CFBundlePackageType</key><string>$kind</string>
-<key>CFBundleVersion</key><string>6</string>
-<key>CFBundleShortVersionString</key><string>1.5</string>
+<key>CFBundleVersion</key><string>7</string>
+<key>CFBundleShortVersionString</key><string>1.5.1</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 $config
 </dict></plist>

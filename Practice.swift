@@ -56,6 +56,18 @@ final class SampleBox: @unchecked Sendable {
       for i in 0..<count { values.append(Float(f[i * step]) / 32768) }
     }
   }
+  // Read a short window under the same lock as the audio tap, without copying the clip.
+  func meter() -> (samples: Int, level: Float) {
+    lock.lock()
+    defer { lock.unlock() }
+    let count = min(values.count, Int(rate * 0.1))
+    guard count > 0 else { return (0, 0) }
+    var rms: Float = 0
+    values.withUnsafeBufferPointer { buffer in
+      vDSP_rmsqv(buffer.baseAddress! + values.count - count, 1, &rms, vDSP_Length(count))
+    }
+    return (values.count, rms)
+  }
   func clip() -> Clip {
     lock.lock()
     defer { lock.unlock() }
@@ -241,6 +253,8 @@ struct Practice: View {
   @LocalState<Int> private var index = 0
   @LocalState<Int> private var hints = 0
   @LocalState<String> private var heard = ""
+  @LocalState<Bool> private var untranscribed = false
+  @LocalState<String> private var micError = ""
   @LocalState<Bool> private var assisted = false
   @LocalState<Bool> private var attempted = false
   @LocalState<[Card]> private var reviewAgain = []
@@ -257,6 +271,8 @@ struct Practice: View {
     coach.reset()
     hints = 0
     heard = ""
+    untranscribed = false
+    micError = ""
   }
   func newCard() {
     clearAttempt()
@@ -280,15 +296,18 @@ struct Practice: View {
   func record(_ card: Card) {
     coach.reset()
     heard = ""
+    untranscribed = false
+    micError = ""
     let audio = SampleBox()
     mic.begin("es", capture: audio) { words in
+      untranscribed = words.isEmpty
       heard = words
       let match = Card.key(words) == Card.key(card.spanish)
       if !attempted { firstCorrect = match && !assisted }
       attempted = true
-      coach.assess(audio.clip(), text: match ? card.spanish : words)
+      coach.assess(audio.clip(), text: (match || words.isEmpty) ? card.spanish : words)
     } failure: { message in
-      coach.note = message
+      micError = message
     }
   }
   var body: some View {
@@ -321,6 +340,9 @@ struct Practice: View {
         }.id(index)
       }
     }
+    .alert("Microphone or speech input unavailable", isPresented: Binding(get: { !micError.isEmpty }, set: { if !$0 { micError = "" } })) {
+      Button("OK") { micError = "" }
+    } message: { Text(micError) }
     .onDisappear {
       mic.cancel()
       coach.reset()
@@ -372,24 +394,38 @@ struct Practice: View {
   }
   @ViewBuilder func question(_ card: Card) -> some View {
     let words = card.spanish.split(whereSeparator: { $0.isWhitespace })
+    let unanswered = heard.isEmpty && !untranscribed
     let matched = Card.key(heard) == Card.key(card.spanish)
     VStack(alignment: .leading, spacing: 8) {
       Text("Say this in Spanish").font(.subheadline.bold()).foregroundStyle(.secondary)
       Text(card.english).font(.title2.bold()).textSelection(.enabled)
-      if hints > 0 && heard.isEmpty {
+      if hints > 0 && unanswered {
         Text(words.prefix(hints).joined(separator: " ") + (hints < words.count ? " …" : "")).font(
           .title3)
       }
     }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(
       .teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
     if mic.active {
-      Text(mic.partial.isEmpty ? mic.status : mic.partial)
+      VStack(alignment:.leading,spacing:8) {
+        HStack {
+          if mic.listening { Image(systemName:"mic.fill").foregroundStyle(.red) }
+          else { ProgressView().controlSize(.small) }
+          Text(mic.status).bold()
+          Spacer()
+          if mic.listening { Text("\(mic.secondsLeft)s").monospacedDigit() }
+        }
+        if mic.listening {
+          ProgressView(value:Double(mic.level),total:1).accessibilityLabel("Microphone level")
+          if mic.audioOnly { Text("Pronunciation only. Spanish transcription is unavailable.").font(.caption) }
+          Text(mic.partial.isEmpty ? "Speak now, then pause or press Finish." : mic.partial)
+        }
+      }.padding(12).background(.teal.opacity(0.1),in:RoundedRectangle(cornerRadius:12))
       HStack {
         if mic.listening { Button("Finish") { mic.finish() }.buttonStyle(.borderedProminent) }
         Button("Cancel") { mic.cancel() }
       }
     } else {
-      if heard.isEmpty {
+      if unanswered {
         HStack {
           if hints < words.count {
             Button(hints == 0 ? "First word" : "Next word") {
@@ -412,13 +448,18 @@ struct Practice: View {
         }.buttonStyle(.bordered)
       } else {
         VStack(alignment: .leading, spacing: 6) {
+          if untranscribed {
+            Text("Pronunciation only").font(.headline)
+            Text("No transcript. Comparing your recording to the saved phrase. Word accuracy is unverified.").font(.caption)
+          } else {
           Label(
             matched ? "Saved phrase matched" : "Different wording",
             systemImage: matched ? "checkmark.circle.fill" : "text.bubble"
           ).font(.headline)
           Text("Heard: \(heard)")
+          }
           Text("Saved: \(card.spanish)").bold()
-          if !matched {
+          if !matched && !untranscribed {
             Text("Other translations may also be valid. The sound score uses the words heard.")
               .font(.caption)
           }
@@ -439,11 +480,11 @@ struct Practice: View {
         Button {
           record(card)
         } label: {
-          Label(heard.isEmpty ? "Speak Spanish" : "Try again", systemImage: "mic.fill")
+          Label(unanswered ? "Speak Spanish" : "Try again", systemImage: "mic.fill")
         }
         .buttonStyle(.borderedProminent)
         Spacer()
-        Button(heard.isEmpty ? "Skip" : index + 1 == round.count ? "Results" : "Next") {
+        Button(unanswered ? "Skip" : index + 1 == round.count ? "Results" : "Next") {
           next(card)
         }.buttonStyle(.bordered)
       }
