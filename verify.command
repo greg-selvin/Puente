@@ -19,6 +19,8 @@ for suffix in ("", "-iphoneos", "-iphonesimulator"):
     if not suffix:
         ext = ext / "Contents"
     host, widget = [plistlib.loads((p / "Info.plist").read_bytes()) for p in (root, ext)]
+    for key in ("NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"):
+        assert host.get(key) and key not in widget
     assert widget["CFBundleIdentifier"] == host["CFBundleIdentifier"] + ".widget"
     assert widget["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
     for target, info in [(root, host), (ext, widget)]:

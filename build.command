@@ -24,14 +24,21 @@ for name in PuenteWidget Puente; do
 <key>CFBundleName</key><string>$name</string>
 <key>CFBundleExecutable</key><string>$name</string>
 <key>CFBundlePackageType</key><string>$kind</string>
-<key>CFBundleVersion</key><string>4</string>
-<key>CFBundleShortVersionString</key><string>1.3</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>1.4</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 $config
 </dict></plist>
 PLIST
   xcrun swiftc -module-cache-path "${TMPDIR:-/tmp}/PuenteModules" -parse-as-library -target arm64-apple-macosx15.0 $extra "$name.swift" -o "$dir/Contents/MacOS/$name"
   xattr -cr "$dir"
-  codesign -f -s - --entitlements Sandbox.plist "$dir"
+  entitlements=Sandbox.plist
+  if [[ "$name" == Puente ]]; then
+    entitlements=Voice.plist
+    for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+      plutil -insert "$key" -string "$(plutil -extract "$key" raw AppInfo.plist)" "$dir/Contents/Info.plist"
+    done
+  fi
+  codesign -f -s - --entitlements "$entitlements" "$dir"
 done
 codesign --verify --deep --strict "$app"

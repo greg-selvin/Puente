@@ -15,5 +15,9 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Puente listens when you tap a microphone to translate a word or phrase.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Puente converts your speech to text on this device for translation and pronunciation.</string>
 </dict>
 </plist>

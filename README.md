@@ -1,6 +1,14 @@
-# Puente 1.3
+# Puente 1.4
 
 Puente runs on Apple devices and translates between English and Spanish using Apple Translation. It supports macOS 15+, iOS 18+ and iPadOS 18+. The app and widget share one Xcode project. There are no third-party dependencies.
+
+## Speak and listen
+
+Choose the microphone for the language you will speak, English or Español. Allow microphone and speech recognition access when prompted. Wait for Listening, say a word or short phrase, then pause or tap Finish. Puente pronounces the recognized text and reads the translation aloud. Cancel discards the recording without changing the previous input. Listening stops after 15 seconds at most.
+
+The speaker beside the microphones reads the source text. The speaker by the result reads the translation. To practice pronunciation without translating, type a word, choose its language and tap the source speaker. Voices prefer Mexican Spanish and US English.
+
+Puente requests on-device recognition only and does not save audio. If a language is unavailable, check Dictation settings or type instead. Only the main app requests microphone access. Successful translations appear in local history, where you can delete them.
 
 ## Run on iPhone or iPad
 

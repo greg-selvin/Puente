@@ -1,4 +1,5 @@
 import AVFoundation
+import Speech
 import NaturalLanguage
 import SwiftUI
 import Translation
@@ -35,6 +36,9 @@ func detect(_ text: String) -> String {
   }
 }
 struct Translator: View {
+  @StateObject private var voice = VoiceInput()
+  @Environment(\.scenePhase) private var phase
+  @LocalState<UUID?> private var spokenID: UUID? = nil
   @AppStorage("history-v1") var data = Data()
   @LocalState<String> private var text = ""
   @LocalState<String> private var mode = "auto"
@@ -64,11 +68,15 @@ struct Translator: View {
       NSPasteboard.general.setString(item, forType: .string)
     #endif
   }
-  private func pronounce(_ phrase: Phrase) {
+  private func utterance(_ value: String, _ language: String) -> AVSpeechUtterance {
+    let speech = AVSpeechUtterance(string: value)
+    speech.voice = AVSpeechSynthesisVoice(language: language == "es" ? "es-MX" : "en-US")
+    speech.rate = AVSpeechUtteranceDefaultSpeechRate * 0.88
+    return speech
+  }
+  private func pronounce(_ value: String, _ language: String) {
     speaker.stopSpeaking(at: .immediate)
-    let speech = AVSpeechUtterance(string: phrase.result)
-    speech.voice = AVSpeechSynthesisVoice(language: phrase.target == "es" ? "es-MX" : "en-US")
-    speaker.speak(speech)
+    speaker.speak(utterance(value,language))
   }
 
   var body: some View {
@@ -108,7 +116,9 @@ struct Translator: View {
       .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
     #endif
     .tint(.teal)
-    .onChange(of: history) { if history { typing = false } }
+    .onChange(of: history) { if history { typing = false; endVoice() } }
+    .onChange(of: phase) { if phase == .background { endVoice() } }
+    .onDisappear { endVoice() }
     .onOpenURL { url in
       history = url.host == "history"
       query = ""
@@ -131,6 +141,10 @@ struct Translator: View {
               item.result = response.targetText
               answer = item
               store([item] + saved)
+              if spokenID == item.id {
+                speaker.speak(utterance(item.result,item.target))
+                spokenID = nil
+              }
             } catch {
               guard job?.id == request.id else { return }
               self.error = error.localizedDescription
@@ -141,7 +155,8 @@ struct Translator: View {
     }
   }
   private func submit() {
-    guard job == nil, !input.isEmpty else { return }
+    guard !voice.active, job == nil, !input.isEmpty else { return }
+    endVoice()
     answer = nil
     error = ""
     #if os(iOS)
@@ -166,13 +181,60 @@ struct Translator: View {
       "Type or paste a phrase…\nReturn to translate · Shift-Return for a new line"
     #endif
   }
+  private func endVoice() {
+    voice.cancel()
+    speaker.stopSpeaking(at: .immediate)
+    spokenID = nil
+  }
+  private func listen(_ language: String) {
+    endVoice()
+    typing = false
+    answer = nil
+    error = ""
+    voice.begin(language) { value in
+      text = value
+      mode = language
+      let phrase = Phrase(source:language, original:value)
+      spokenID = phrase.id
+      pronounce(value, language)
+      job = phrase
+    } failure: { message in
+      error = message
+    }
+  }
+  @ViewBuilder var voiceBar: some View {
+    HStack(spacing:12) {
+      if voice.active {
+        if voice.listening {
+          Button { voice.finish() } label: { Label("Finish",systemImage:"stop.circle.fill") }.tint(.red)
+        } else { ProgressView().controlSize(.small) }
+        Text(voice.status).font(.callout).lineLimit(2)
+        Spacer()
+        Button("Cancel") { voice.cancel() }
+      } else {
+        Button { listen("en") } label: { Label("English",systemImage:"mic.fill") }
+          .accessibilityLabel("Speak English")
+        Button { listen("es") } label: { Label("Español",systemImage:"mic.fill") }
+          .accessibilityLabel("Speak Spanish")
+        Spacer()
+        Button { pronounce(input,source) } label: { Image(systemName:"speaker.wave.2") }
+          .disabled(input.isEmpty).accessibilityLabel("Hear original").help("Hear original")
+      }
+    }.buttonStyle(.bordered).disabled(job != nil)
+  }
   var editor: some View {
     VStack(alignment: .leading, spacing: 12) {
       Picker("From", selection: $mode) {
         Text("Auto").tag("auto")
         Text("English").tag("en")
         Text("Spanish").tag("es")
-      }.pickerStyle(.segmented).disabled(job != nil)
+      }.pickerStyle(.segmented).disabled(job != nil || voice.active)
+      voiceBar
+      if voice.active {
+        Text(voice.partial.isEmpty ? voice.status : voice.partial)
+          .font(.title3).frame(maxWidth:.infinity,minHeight:90,alignment:.leading)
+          .padding(12).background(.teal.opacity(0.08),in:RoundedRectangle(cornerRadius:12))
+      } else {
       inputField
         .scrollContentBackground(.hidden).padding(10)
         .background(.background, in: RoundedRectangle(cornerRadius: 12))
@@ -183,14 +245,16 @@ struct Translator: View {
           }
         }.disabled(job != nil)
         #if os(macOS)
-          .onAppear { typing = true }
+          .onAppear { if job == nil { typing = true } }
         #endif
+      }
       HStack {
         if job != nil {
           ProgressView().controlSize(.small)
-          Button("Cancel") { job = nil }
+          Button("Cancel") { job = nil; endVoice() }
         } else {
           Button("Clear") {
+            endVoice()
             text = ""
             answer = nil
             error = ""
@@ -205,7 +269,7 @@ struct Translator: View {
           }.keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent).disabled(
             input.isEmpty)
         }
-      }
+      }.disabled(voice.active)
       VStack(alignment: .leading, spacing: 8) {
         HStack {
           #if os(macOS)
@@ -217,7 +281,7 @@ struct Translator: View {
           Spacer()
           if let item = answer {
             Button {
-              pronounce(item)
+              pronounce(item.result,item.target)
             } label: {
               Image(systemName: "speaker.wave.2")
             }.accessibilityLabel("Hear translation")
@@ -236,10 +300,12 @@ struct Translator: View {
         #endif
       }.padding(14).background(.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
     }.onChange(of: text) {
+      if job != nil { return }
       answer = nil
       error = ""
     }
     .onChange(of: mode) {
+      if job != nil { return }
       answer = nil
       error = ""
     }
@@ -415,3 +481,171 @@ struct Translator: View {
     }
   }
 #endif
+
+// Keep real-time audio callbacks outside the view's main actor.
+private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+  { buffer, _ in request.append(buffer) }
+}
+
+@MainActor final class VoiceInput: ObservableObject {
+  @Published private(set) var status = ""
+  @Published private(set) var partial = ""
+  @Published private(set) var listening = false
+  var active: Bool { token != nil }
+  private var token: UUID?
+  private var engine: AVAudioEngine?
+  private var recognizer: SFSpeechRecognizer?
+  private var request: SFSpeechAudioBufferRecognitionRequest?
+  private var recognition: SFSpeechRecognitionTask?
+  private var deadline: Task<Void,Never>?
+  private var pause: Task<Void,Never>?
+  private var complete: ((String)->Void)?
+  private var fail: ((String)->Void)?
+  #if os(iOS)
+  private var sessionActive = false
+  #endif
+
+  func begin(_ language: String, success: @escaping (String)->Void, failure: @escaping (String)->Void) {
+    cancel()
+    let id = UUID()
+    token = id
+    complete = success
+    fail = failure
+    status = "Checking permissions…"
+    Task { [weak self] in
+      guard let self else { return }
+      let allowed = await AVCaptureDevice.requestAccess(for:.audio)
+      guard token == id else { return }
+      guard allowed else { reject("Allow microphone access for Puente in Settings › Privacy & Security › Microphone."); return }
+      let auth = await withCheckedContinuation { continuation in
+        SFSpeechRecognizer.requestAuthorization { continuation.resume(returning:$0) }
+      }
+      guard token == id else { return }
+      guard auth == .authorized else { reject("Allow Puente in Settings › Privacy & Security › Speech Recognition."); return }
+      start(language,id)
+    }
+  }
+
+  private func start(_ language:String,_ id:UUID) {
+    let locales = language == "es" ? ["es-MX","es-ES","es-US"] : ["en-US","en-GB"]
+    guard let recognizer = locales.compactMap({ SFSpeechRecognizer(locale:Locale(identifier:$0)) })
+      .first(where: { $0.supportsOnDeviceRecognition && $0.isAvailable }) else {
+      reject("On-device recognition is unavailable. Enable Dictation for this language in Keyboard settings or type the word instead.")
+      return
+    }
+    self.recognizer = recognizer
+    do {
+      #if os(iOS)
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker])
+      sessionActive = true
+      try session.setActive(true)
+      #endif
+      let engine = AVAudioEngine()
+      let input = engine.inputNode
+      let format = input.outputFormat(forBus:0)
+      guard format.sampleRate > 0 && format.channelCount > 0 else {
+        reject("No microphone is available. Check your audio input and try again."); return
+      }
+      let request = SFSpeechAudioBufferRecognitionRequest()
+      request.requiresOnDeviceRecognition = true
+      request.shouldReportPartialResults = true
+      request.taskHint = .dictation
+      self.request = request
+      input.installTap(onBus:0,bufferSize:1024,format:format,block:feedAudio(request))
+      self.engine = engine
+      recognition = recognizer.recognitionTask(with:request) { [weak self] result, error in
+        let words = result?.bestTranscription.formattedString.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+        let final = result?.isFinal == true
+        let problem = error?.localizedDescription
+        Task { @MainActor in
+          self?.receive(words,final:final,problem:problem,id:id)
+        }
+      }
+      engine.prepare()
+      try engine.start()
+      listening = true
+      status = language == "es" ? "Listening in Spanish…" : "Listening in English…"
+      deadline = Task { [weak self] in
+        try? await Task.sleep(for:.seconds(15))
+        guard !Task.isCancelled, self?.token == id else { return }
+        self?.finish()
+      }
+    } catch { reject("Could not start the microphone. " + error.localizedDescription) }
+  }
+
+  private func receive(_ words:String, final:Bool, problem:String?, id:UUID) {
+    guard token == id else { return }
+    if !words.isEmpty {
+      partial = words
+      if listening {
+        pause?.cancel()
+        pause = Task { [weak self] in
+          try? await Task.sleep(for:.milliseconds(1300))
+          guard !Task.isCancelled, self?.token == id else { return }
+          self?.finish()
+        }
+      }
+    }
+    if final || problem != nil { deliver(problem) }
+  }
+
+  func finish() {
+    guard let id = token, listening else { return }
+    stopCapture()
+    status = "Finishing…"
+    deadline?.cancel()
+    deadline = Task { [weak self] in
+      try? await Task.sleep(for:.seconds(2))
+      guard !Task.isCancelled, self?.token == id else { return }
+      self?.deliver(nil)
+    }
+  }
+
+  private func deliver(_ problem:String?) {
+    guard !partial.isEmpty else { reject(problem ?? "I didn’t hear a word. Try again."); return }
+    let words = partial
+    let action = complete
+    cancel()
+    action?(words)
+  }
+
+  private func reject(_ message:String) {
+    let action = fail
+    cancel()
+    action?(message)
+  }
+
+  private func stopCapture() {
+    pause?.cancel()
+    listening = false
+    if let engine {
+      engine.stop()
+      engine.inputNode.removeTap(onBus:0)
+      self.engine = nil
+    }
+    request?.endAudio()
+    request = nil
+    #if os(iOS)
+    if sessionActive {
+      let session = AVAudioSession.sharedInstance()
+      try? session.setActive(false,options:.notifyOthersOnDeactivation)
+      try? session.setCategory(.playback,mode:.spokenAudio)
+      sessionActive = false
+    }
+    #endif
+  }
+
+  func cancel() {
+    token = nil
+    deadline?.cancel()
+    stopCapture()
+    recognition?.cancel()
+    recognition = nil
+    recognizer = nil
+    partial = ""
+    status = ""
+    complete = nil
+    fail = nil
+  }
+}
