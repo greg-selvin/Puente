@@ -9,7 +9,7 @@ for name in PuenteWidget Puente; do
     dir="$widget"; suffix=.widget; kind=XPC!; extra='-application-extension -Xlinker -e -Xlinker _NSExtensionMain -Xlinker -u -Xlinker _main'
     config='<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>'
   else
-    dir="$app"; suffix=''; kind=APPL; extra=''
+    dir="$app"; suffix=''; kind=APPL; extra='Practice.swift'
     config='<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Puente</string><key>CFBundleURLSchemes</key><array><string>puentegreg</string></array></dict></array>'
   fi
   mkdir -p "$dir/Contents/MacOS"
@@ -24,8 +24,8 @@ for name in PuenteWidget Puente; do
 <key>CFBundleName</key><string>$name</string>
 <key>CFBundleExecutable</key><string>$name</string>
 <key>CFBundlePackageType</key><string>$kind</string>
-<key>CFBundleVersion</key><string>5</string>
-<key>CFBundleShortVersionString</key><string>1.4</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 $config
 </dict></plist>

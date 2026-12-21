@@ -43,7 +43,7 @@ struct Translator: View {
   @LocalState<String> private var text = ""
   @LocalState<String> private var mode = "auto"
   @LocalState<String> private var query = ""
-  @LocalState<Bool> private var history = false
+  @LocalState<Int> private var section = 0
   @LocalState<Bool> private var confirm = false
   @LocalState<Phrase?> private var job: Phrase? = nil
   @LocalState<Phrase?> private var answer: Phrase? = nil
@@ -87,15 +87,18 @@ struct Translator: View {
           Text("Puente").font(.title2.bold())
           Spacer()
         #endif
-        Picker("Section", selection: $history) {
-          Text("Translate").tag(false)
-          Text("History").tag(true)
+        Picker("Section", selection: $section) {
+          Text("Translate").tag(0)
+          Text("History").tag(1)
+          Text("Practice").tag(2)
         }.labelsHidden().pickerStyle(.segmented)
           #if os(macOS)
-            .frame(width: 194)
+            .frame(width: 284)
           #endif
       }
-      if history {
+      if section == 2 {
+        Practice(history: saved, translate: { section = 0 })
+      } else if section == 1 {
         archive
       } else {
         #if os(iOS)
@@ -116,13 +119,13 @@ struct Translator: View {
       .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
     #endif
     .tint(.teal)
-    .onChange(of: history) { if history { typing = false; endVoice() } }
+    .onChange(of: section) { if section != 0 { typing = false; endVoice() } }
     .onChange(of: phase) { if phase == .background { endVoice() } }
     .onDisappear { endVoice() }
     .onOpenURL { url in
-      history = url.host == "history"
+      section = url.host == "history" ? 1 : 0
       query = ""
-      typing = !history
+      typing = section == 0
       #if os(macOS)
         NSApp.activate(ignoringOtherApps: true)
       #endif
@@ -336,7 +339,7 @@ struct Translator: View {
             Button("Reuse") {
               mode = item.source
               text = item.original
-              history = false
+              section = 0
             }
             Button("Copy") { copy(item.result) }
             Spacer()
@@ -483,8 +486,8 @@ struct Translator: View {
 #endif
 
 // Keep real-time audio callbacks outside the view's main actor.
-private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-  { buffer, _ in request.append(buffer) }
+private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest, _ capture: SampleBox?) -> AVAudioNodeTapBlock {
+  { buffer, _ in capture?.append(buffer); request.append(buffer) }
 }
 
 @MainActor final class VoiceInput: ObservableObject {
@@ -494,6 +497,7 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAu
   var active: Bool { token != nil }
   private var token: UUID?
   private var engine: AVAudioEngine?
+  private var capture: SampleBox?
   private var recognizer: SFSpeechRecognizer?
   private var request: SFSpeechAudioBufferRecognitionRequest?
   private var recognition: SFSpeechRecognitionTask?
@@ -505,10 +509,11 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAu
   private var sessionActive = false
   #endif
 
-  func begin(_ language: String, success: @escaping (String)->Void, failure: @escaping (String)->Void) {
+  func begin(_ language: String, capture: SampleBox? = nil, success: @escaping (String)->Void, failure: @escaping (String)->Void) {
     cancel()
     let id = UUID()
     token = id
+    self.capture = capture
     complete = success
     fail = failure
     status = "Checking permissions…"
@@ -552,7 +557,7 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAu
       request.shouldReportPartialResults = true
       request.taskHint = .dictation
       self.request = request
-      input.installTap(onBus:0,bufferSize:1024,format:format,block:feedAudio(request))
+      input.installTap(onBus:0,bufferSize:1024,format:format,block:feedAudio(request,capture))
       self.engine = engine
       recognition = recognizer.recognitionTask(with:request) { [weak self] result, error in
         let words = result?.bestTranscription.formattedString.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
@@ -643,6 +648,7 @@ private func feedAudio(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAu
     recognition?.cancel()
     recognition = nil
     recognizer = nil
+    capture = nil
     partial = ""
     status = ""
     complete = nil

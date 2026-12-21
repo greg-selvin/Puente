@@ -1,6 +1,14 @@
-# Puente 1.4
+# Puente 1.5
 
 Puente runs on Apple devices and translates between English and Spanish using Apple Translation. It supports macOS 15+, iOS 18+ and iPadOS 18+. The app and widget share one Xcode project. There are no third-party dependencies.
+
+## Practice your vocabulary
+
+Open Practice to review unique English and Spanish pairs from local translation history. Search either language to narrow the round, then choose Quiz me. Read the English prompt, tap Speak Spanish and wait for Listening before answering. Pause to finish or select Finish. First word and Next word reveal the answer gradually. Show Spanish reveals the full phrase and Listen plays an example.
+
+The results count first attempts matching the saved phrase without hints. Case and punctuation are ignored. Other wordings can be valid. Retry missed, skipped and assisted phrases at the end of a round.
+
+The separate 1–10 pronunciation estimate compares the sound and timing of the recording to one synthesized Mexican Spanish voice. For different wording it uses the recognized Spanish words. It compares normalized spectral bands and loudness contours using dynamic time warping and a duration penalty. A 10 is a close match to this voice. The scale is heuristic and has not been calibrated against native speakers. Voice quality, the microphone and background noise can affect the result. A Mexican Spanish system voice and on-device Spanish recognition are required for scoring. Quiz audio stays in memory during evaluation and quiz attempts do not enter History.
 
 ## Speak and listen
 
