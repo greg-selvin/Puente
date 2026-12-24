@@ -1,5 +1,21 @@
 # Puente 1.5.1
 
+## Install or update Puente on Mac
+
+**[Download the Mac installer](https://github.com/greg-selvin/Puente/raw/refs/heads/main/Install-Puente.zip)**
+
+Requires an Apple silicon Mac (M1 or newer) running macOS 15 or later. No Xcode, administrator password or typing required for installation.
+
+1. Quit Puente if it’s open.
+2. Open **Downloads**. If you see **Install-Puente.zip**, double-click it to unpack it.
+3. Double-click **Install-Puente.command**. A Terminal window opens and Puente starts automatically. Once you see the installed message, close the window.
+
+This build is not notarized by Apple. If macOS blocks the file, confirm it came from this repository and follow [Apple’s instructions for opening a trusted app](https://support.apple.com/en-us/102445). Only approve files you trust.
+
+Puente installs in your home folder under **Applications**. Updates keep your translation history and back up the previous app in `~/Library/Application Support/Puente/Backups`. On first use, allow the English and Spanish language downloads if prompted.
+
+## About Puente
+
 Puente runs on Apple devices and translates between English and Spanish using Apple Translation. It supports macOS 15+, iOS 18+ and iPadOS 18+. The app and widget share one Xcode project. There are no third-party dependencies.
 
 ## Practice your vocabulary
@@ -29,7 +45,7 @@ If the bundle identifier is unavailable, set the project-level user-defined buil
 
 See [Apple’s device setup guide](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
 
-## Run on Mac
+## Build from source on Mac (developers)
 
 Choose **My Mac** in Xcode and press **Command-R**. Alternatively, on Apple silicon with full Xcode at `/Applications/Xcode.app`, run the following in the repository root.
 
@@ -39,6 +55,8 @@ out="$(mktemp -d)"
 ```
 
 The script builds and signs the app and embedded widget for local use. Without an argument it writes `Puente.app` in this folder. Use a fresh output path. For a persistent installation, quit Puente, copy the app to your Applications folder and launch it there. The default bundle identifier and history key match version 1.2.
+
+Run `./scripts/package-mac.sh` on Apple silicon to rebuild and verify the self-contained installer. Commit the regenerated `Install-Puente.zip` with each Mac release. The installer template lives in `scripts/installer.sh`.
 
 ## Translate and review
 
